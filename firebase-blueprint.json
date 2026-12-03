@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Authorized administrator role assignment for Jonosathi BD.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "EDITOR"] },
+        "displayName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["uid", "email", "role", "displayName", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile and district preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "district": { "type": "string" },
+        "division": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "district", "division", "createdAt", "updatedAt"]
+    },
+    "FavoriteItem": {
+      "title": "FavoriteItem",
+      "description": "Saved/bookmarked listing item under a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "listingId": { "type": "string" },
+        "category": { "type": "string", "enum": ["JOB", "HEALTH", "LOCAL_SERVICE", "EDUCATION", "MARKET", "LOCATION"] },
+        "titleBn": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "district": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "listingId", "category", "titleBn", "titleEn", "district", "createdAt"]
+    },
+    "UserCv": {
+      "title": "UserCv",
+      "description": "User CV draft and Gemini-generated resume.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "district": { "type": "string" },
+        "education": { "type": "string" },
+        "experience": { "type": "string" },
+        "skills": { "type": "string" },
+        "targetRole": { "type": "string" },
+        "generatedCv": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "fullName", "targetRole", "generatedCv", "createdAt", "updatedAt"]
+    },
+    "ServiceListing": {
+      "title": "ServiceListing",
+      "description": "Published or draft citizen service listing across Bangladesh.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["JOB", "HEALTH", "LOCAL_SERVICE", "EDUCATION", "MARKET", "LOCATION"] },
+        "subCategory": { "type": "string" },
+        "titleBn": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "summaryBn": { "type": "string" },
+        "summaryEn": { "type": "string" },
+        "district": { "type": "string" },
+        "address": { "type": "string" },
+        "contactPhone": { "type": "string" },
+        "eligibilityOrDetails": { "type": "string" },
+        "priceOrSalary": { "type": "string" },
+        "mapQuery": { "type": "string" },
+        "status": { "type": "string", "enum": ["PUBLISHED", "DRAFT", "ARCHIVED"] },
+        "featured": { "type": "boolean" },
+        "sampleRecord": { "type": "boolean" },
+        "version": { "type": "integer" },
+        "authorUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["category", "subCategory", "titleBn", "titleEn", "summaryBn", "district", "status", "featured", "sampleRecord", "version", "authorUid", "createdAt", "updatedAt"]
+    },
+    "ListingVersion": {
+      "title": "ListingVersion",
+      "description": "Immutable snapshot of a listing revision for rollback.",
+      "type": "object",
+      "properties": {
+        "listingId": { "type": "string" },
+        "version": { "type": "integer" },
+        "titleBn": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "summaryBn": { "type": "string" },
+        "summaryEn": { "type": "string" },
+        "category": { "type": "string" },
+        "subCategory": { "type": "string" },
+        "district": { "type": "string" },
+        "status": { "type": "string" },
+        "editorUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["listingId", "version", "titleBn", "titleEn", "summaryBn", "category", "district", "status", "editorUid", "createdAt"]
+    },
+    "HomeBanner": {
+      "title": "HomeBanner",
+      "description": "Featured dashboard banner managed by admins.",
+      "type": "object",
+      "properties": {
+        "titleBn": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "subtitleBn": { "type": "string" },
+        "badgeText": { "type": "string" },
+        "targetCategory": { "type": "string" },
+        "active": { "type": "boolean" },
+        "priority": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["titleBn", "titleEn", "subtitleBn", "targetCategory", "active", "priority", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "In-app citizen notifications and advisories.",
+      "type": "object",
+      "properties": {
+        "titleBn": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "bodyBn": { "type": "string" },
+        "bodyEn": { "type": "string" },
+        "category": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["titleBn", "titleEn", "bodyBn", "category", "active", "createdAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Global dynamic configuration and Founder profile.",
+      "type": "object",
+      "properties": {
+        "appNameBn": { "type": "string" },
+        "taglineBn": { "type": "string" },
+        "founderName": { "type": "string" },
+        "founderRoleBn": { "type": "string" },
+        "founderBioBn": { "type": "string" },
+        "founderBioEn": { "type": "string" },
+        "founderPhotoBase64": { "type": "string" },
+        "appVersion": { "type": "string" },
+        "featuredNoticeBn": { "type": "string" },
+        "maintenanceMode": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["appNameBn", "taglineBn", "founderName", "founderBioBn", "appVersion", "maintenanceMode", "updatedAt"]
+    },
+    "SupportReport": {
+      "title": "SupportReport",
+      "description": "User support ticket or reported content.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "listingId": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "RESOLVED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "subject", "message", "status", "createdAt", "updatedAt"]
+    },
+    "ImportBatch": {
+      "title": "ImportBatch",
+      "description": "AI-processed file import batch and backup snapshot.",
+      "type": "object",
+      "properties": {
+        "fileName": { "type": "string" },
+        "fileType": { "type": "string" },
+        "detectedCategory": { "type": "string" },
+        "totalRows": { "type": "integer" },
+        "validRows": { "type": "integer" },
+        "duplicateRows": { "type": "integer" },
+        "flaggedRows": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PREVIEW", "PUBLISHED", "REJECTED"] },
+        "payloadSummary": { "type": "string" },
+        "adminUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["fileName", "fileType", "detectedCategory", "totalRows", "validRows", "duplicateRows", "flaggedRows", "status", "adminUid", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable admin action audit trail.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "targetCollection": { "type": "string" },
+        "targetId": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["actorUid", "action", "targetCollection", "targetId", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": { "schema": { "$ref": "#/entities/AdminRole" }, "description": "Admin role records" },
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Private user profiles" },
+    "/users/{userId}/favorites/{favId}": { "schema": { "$ref": "#/entities/FavoriteItem" }, "description": "User saved listings" },
+    "/users/{userId}/cvs/{cvId}": { "schema": { "$ref": "#/entities/UserCv" }, "description": "User CV drafts" },
+    "/listings/{listingId}": { "schema": { "$ref": "#/entities/ServiceListing" }, "description": "Citizen service listings" },
+    "/listings/{listingId}/versions/{versionId}": { "schema": { "$ref": "#/entities/ListingVersion" }, "description": "Listing version history" },
+    "/banners/{bannerId}": { "schema": { "$ref": "#/entities/HomeBanner" }, "description": "Home dashboard banners" },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/AppNotification" }, "description": "Citizen notifications" },
+    "/app_config/{configId}": { "schema": { "$ref": "#/entities/AppConfig" }, "description": "Remote app config & founder profile" },
+    "/reports/{reportId}": { "schema": { "$ref": "#/entities/SupportReport" }, "description": "Support & content reports" },
+    "/import_batches/{batchId}": { "schema": { "$ref": "#/entities/ImportBatch" }, "description": "AI import history" },
+    "/audit_logs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Admin audit trail" }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "জনসাথী BD",
+  "description": "জনগণের প্রয়োজনে, সবসময় পাশে — চাকরি, স্বাস্থ্য, স্থানীয় সেবা, শিক্ষা, বাজার, মানচিত্র ও Gemini AI সহায়ক নিয়ে বাংলাদেশের সম্পূর্ণ নাগরিক সুপার অ্যাপ।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

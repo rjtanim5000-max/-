@@ -1,0 +1,418 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['JOB', 'HEALTH', 'LOCAL_SERVICE', 'EDUCATION', 'MARKET', 'LOCATION'];
+    }
+
+    // Bootstrapped founder/owner email (verified) OR explicit /admins/{uid} document
+    function isBootstrappedOwner() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'ridowanhossain253@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isBootstrappedOwner() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity validation helpers
+    function isValidAdminRole(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.role in ['SUPER_ADMIN', 'EDITOR'] &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.district is string && data.district.size() >= 1 && data.district.size() <= 60 &&
+             data.division is string && data.division.size() >= 1 && data.division.size() <= 60 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFavoriteItem(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.listingId is string && data.listingId.size() >= 1 && data.listingId.size() <= 128 &&
+             isValidCategory(data.category) &&
+             data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 180 &&
+             data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 180 &&
+             data.district is string && data.district.size() >= 1 && data.district.size() <= 60 &&
+             (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 200)) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidUserCv(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+             data.targetRole is string && data.targetRole.size() >= 1 && data.targetRole.size() <= 140 &&
+             data.generatedCv is string && data.generatedCv.size() >= 1 && data.generatedCv.size() <= 20000 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             (!('district' in data) || (data.district is string && data.district.size() <= 60)) &&
+             (!('education' in data) || (data.education is string && data.education.size() <= 2000)) &&
+             (!('experience' in data) || (data.experience is string && data.experience.size() <= 2000)) &&
+             (!('skills' in data) || (data.skills is string && data.skills.size() <= 1000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidListing(data) {
+      return isValidCategory(data.category) &&
+             data.subCategory is string && data.subCategory.size() >= 1 && data.subCategory.size() <= 80 &&
+             data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 180 &&
+             data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 180 &&
+             data.summaryBn is string && data.summaryBn.size() >= 1 && data.summaryBn.size() <= 2000 &&
+             (!('summaryEn' in data) || (data.summaryEn is string && data.summaryEn.size() <= 2000)) &&
+             data.district is string && data.district.size() >= 1 && data.district.size() <= 60 &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 300)) &&
+             (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 40)) &&
+             (!('eligibilityOrDetails' in data) || (data.eligibilityOrDetails is string && data.eligibilityOrDetails.size() <= 1500)) &&
+             (!('priceOrSalary' in data) || (data.priceOrSalary is string && data.priceOrSalary.size() <= 120)) &&
+             (!('mapQuery' in data) || (data.mapQuery is string && data.mapQuery.size() <= 240)) &&
+             data.status in ['PUBLISHED', 'DRAFT', 'ARCHIVED'] &&
+             data.featured is bool &&
+             data.sampleRecord is bool &&
+             data.version is int && data.version >= 1 && data.version <= 10000 &&
+             data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidListingVersion(data) {
+      return data.listingId is string && data.listingId.size() >= 1 && data.listingId.size() <= 128 &&
+             data.version is int && data.version >= 1 &&
+             data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 180 &&
+             data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 180 &&
+             data.summaryBn is string && data.summaryBn.size() >= 1 && data.summaryBn.size() <= 2000 &&
+             (!('summaryEn' in data) || (data.summaryEn is string && data.summaryEn.size() <= 2000)) &&
+             isValidCategory(data.category) &&
+             (!('subCategory' in data) || (data.subCategory is string && data.subCategory.size() <= 80)) &&
+             data.district is string && data.district.size() >= 1 && data.district.size() <= 60 &&
+             data.status in ['PUBLISHED', 'DRAFT', 'ARCHIVED'] &&
+             data.editorUid is string && data.editorUid.size() >= 1 && data.editorUid.size() <= 128 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidBanner(data) {
+      return data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 140 &&
+             data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 140 &&
+             data.subtitleBn is string && data.subtitleBn.size() >= 1 && data.subtitleBn.size() <= 300 &&
+             (!('badgeText' in data) || (data.badgeText is string && data.badgeText.size() <= 40)) &&
+             data.targetCategory is string && data.targetCategory.size() >= 1 && data.targetCategory.size() <= 40 &&
+             data.active is bool &&
+             data.priority is int && data.priority >= 0 && data.priority <= 1000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotification(data) {
+      return data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 140 &&
+             data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 140 &&
+             data.bodyBn is string && data.bodyBn.size() >= 1 && data.bodyBn.size() <= 1000 &&
+             (!('bodyEn' in data) || (data.bodyEn is string && data.bodyEn.size() <= 1000)) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.active is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAppConfig(data) {
+      return data.appNameBn is string && data.appNameBn.size() >= 1 && data.appNameBn.size() <= 80 &&
+             data.taglineBn is string && data.taglineBn.size() >= 1 && data.taglineBn.size() <= 160 &&
+             data.founderName is string && data.founderName.size() >= 1 && data.founderName.size() <= 100 &&
+             (!('founderRoleBn' in data) || (data.founderRoleBn is string && data.founderRoleBn.size() <= 120)) &&
+             data.founderBioBn is string && data.founderBioBn.size() >= 1 && data.founderBioBn.size() <= 3000 &&
+             (!('founderBioEn' in data) || (data.founderBioEn is string && data.founderBioEn.size() <= 3000)) &&
+             (!('founderPhotoBase64' in data) || (data.founderPhotoBase64 is string && data.founderPhotoBase64.size() <= 350000)) &&
+             data.appVersion is string && data.appVersion.size() >= 1 && data.appVersion.size() <= 30 &&
+             (!('featuredNoticeBn' in data) || (data.featuredNoticeBn is string && data.featuredNoticeBn.size() <= 400)) &&
+             data.maintenanceMode is bool &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSupportReport(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 160)) &&
+             (!('listingId' in data) || (data.listingId is string && data.listingId.size() <= 128)) &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 140 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 2000 &&
+             data.status in ['OPEN', 'RESOLVED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidImportBatch(data) {
+      return data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+             data.fileType is string && data.fileType.size() >= 1 && data.fileType.size() <= 40 &&
+             data.detectedCategory is string && data.detectedCategory.size() >= 1 && data.detectedCategory.size() <= 60 &&
+             data.totalRows is int && data.totalRows >= 0 &&
+             data.validRows is int && data.validRows >= 0 &&
+             data.duplicateRows is int && data.duplicateRows >= 0 &&
+             data.flaggedRows is int && data.flaggedRows >= 0 &&
+             data.status in ['PREVIEW', 'PUBLISHED', 'REJECTED'] &&
+             (!('payloadSummary' in data) || (data.payloadSummary is string && data.payloadSummary.size() <= 4000)) &&
+             data.adminUid is string && data.adminUid.size() >= 1 && data.adminUid.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAuditLog(data) {
+      return data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+             (!('actorEmail' in data) || (data.actorEmail is string && data.actorEmail.size() <= 160)) &&
+             data.action is string && data.action.size() >= 1 && data.action.size() <= 100 &&
+             data.targetCollection is string && data.targetCollection.size() >= 1 && data.targetCollection.size() <= 80 &&
+             data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+             data.details is string && data.details.size() >= 1 && data.details.size() <= 1000 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // 4. Collection rules
+
+    // /admins/{adminUid}
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(adminUid) &&
+                       incoming().uid == adminUid &&
+                       incoming().keys().hasAll(['uid', 'email', 'role', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['uid', 'email', 'role', 'displayName', 'createdAt', 'updatedAt']) &&
+                       isValidAdminRole(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(adminUid) &&
+                       incoming().uid == existing().uid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidAdminRole(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(adminUid) && adminUid != request.auth.uid;
+    }
+
+    // /users/{userId} (strict PII isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'district', 'division', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'phone', 'district', 'division', 'photoUrl', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+      allow update: if (isOwner(userId) || isAdmin()) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'phone', 'district', 'division', 'photoUrl', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // /users/{userId}/favorites/{favId}
+      match /favorites/{favId} {
+        allow get: if isOwner(userId) && isValidId(favId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(favId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'listingId', 'category', 'titleBn', 'titleEn', 'district', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'listingId', 'category', 'titleBn', 'titleEn', 'subtitle', 'district', 'createdAt']) &&
+                         isValidFavoriteItem(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(favId);
+      }
+
+      // /users/{userId}/cvs/{cvId}
+      match /cvs/{cvId} {
+        allow get: if isOwner(userId) && isValidId(cvId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(cvId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'fullName', 'targetRole', 'generatedCv', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'fullName', 'phone', 'email', 'district', 'education', 'experience', 'skills', 'targetRole', 'generatedCv', 'createdAt', 'updatedAt']) &&
+                         isValidUserCv(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(cvId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidUserCv(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'email', 'district', 'education', 'experience', 'skills', 'targetRole', 'generatedCv', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(cvId);
+      }
+    }
+
+    // /listings/{listingId}
+    match /listings/{listingId} {
+      allow get: if isSignedIn() && isValidId(listingId) && (existing().status == 'PUBLISHED' || isAdmin());
+      allow list: if isSignedIn() && (existing().status == 'PUBLISHED' || isAdmin());
+      allow create: if isAdmin() &&
+                       isValidId(listingId) &&
+                       incoming().authorUid == request.auth.uid &&
+                       incoming().keys().hasAll(['category', 'subCategory', 'titleBn', 'titleEn', 'summaryBn', 'district', 'status', 'featured', 'sampleRecord', 'version', 'authorUid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['category', 'subCategory', 'titleBn', 'titleEn', 'summaryBn', 'summaryEn', 'district', 'address', 'contactPhone', 'eligibilityOrDetails', 'priceOrSalary', 'mapQuery', 'status', 'featured', 'sampleRecord', 'version', 'authorUid', 'createdAt', 'updatedAt']) &&
+                       isValidListing(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(listingId) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().authorUid == existing().authorUid &&
+                       isValidListing(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['category', 'subCategory', 'titleBn', 'titleEn', 'summaryBn', 'summaryEn', 'district', 'address', 'contactPhone', 'eligibilityOrDetails', 'priceOrSalary', 'mapQuery', 'status', 'featured', 'sampleRecord', 'version', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(listingId);
+
+      // /listings/{listingId}/versions/{versionId}
+      match /versions/{versionId} {
+        allow get: if isAdmin() && isValidId(listingId) && isValidId(versionId);
+        allow list: if isAdmin() && isValidId(listingId);
+        allow create: if isAdmin() &&
+                         isValidId(listingId) &&
+                         isValidId(versionId) &&
+                         incoming().listingId == listingId &&
+                         incoming().editorUid == request.auth.uid &&
+                         incoming().keys().hasAll(['listingId', 'version', 'titleBn', 'titleEn', 'summaryBn', 'category', 'district', 'status', 'editorUid', 'createdAt']) &&
+                         incoming().keys().hasOnly(['listingId', 'version', 'titleBn', 'titleEn', 'summaryBn', 'summaryEn', 'category', 'subCategory', 'district', 'status', 'editorUid', 'createdAt']) &&
+                         isValidListingVersion(incoming());
+        allow update, delete: if false;
+      }
+    }
+
+    // /banners/{bannerId}
+    match /banners/{bannerId} {
+      allow get: if isSignedIn() && isValidId(bannerId) && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (existing().active == true || isAdmin());
+      allow create: if isAdmin() &&
+                       isValidId(bannerId) &&
+                       incoming().keys().hasAll(['titleBn', 'titleEn', 'subtitleBn', 'targetCategory', 'active', 'priority', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['titleBn', 'titleEn', 'subtitleBn', 'badgeText', 'targetCategory', 'active', 'priority', 'createdAt', 'updatedAt']) &&
+                       isValidBanner(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(bannerId) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidBanner(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['titleBn', 'titleEn', 'subtitleBn', 'badgeText', 'targetCategory', 'active', 'priority', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(bannerId);
+    }
+
+    // /notifications/{notificationId}
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (existing().active == true || isAdmin());
+      allow create: if isAdmin() &&
+                       isValidId(notificationId) &&
+                       incoming().keys().hasAll(['titleBn', 'titleEn', 'bodyBn', 'category', 'active', 'createdAt']) &&
+                       incoming().keys().hasOnly(['titleBn', 'titleEn', 'bodyBn', 'bodyEn', 'category', 'active', 'createdAt']) &&
+                       isValidNotification(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(notificationId) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidNotification(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['titleBn', 'titleEn', 'bodyBn', 'bodyEn', 'category', 'active']);
+      allow delete: if isAdmin() && isValidId(notificationId);
+    }
+
+    // /app_config/{configId}
+    match /app_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(configId) &&
+                       incoming().keys().hasAll(['appNameBn', 'taglineBn', 'founderName', 'founderBioBn', 'appVersion', 'maintenanceMode', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['appNameBn', 'taglineBn', 'founderName', 'founderRoleBn', 'founderBioBn', 'founderBioEn', 'founderPhotoBase64', 'appVersion', 'featuredNoticeBn', 'maintenanceMode', 'updatedAt']) &&
+                       isValidAppConfig(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(configId) &&
+                       isValidAppConfig(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['appNameBn', 'taglineBn', 'founderName', 'founderRoleBn', 'founderBioBn', 'founderBioEn', 'founderPhotoBase64', 'appVersion', 'featuredNoticeBn', 'maintenanceMode', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // /reports/{reportId}
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().keys().hasAll(['userId', 'subject', 'message', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userEmail', 'listingId', 'subject', 'message', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidSupportReport(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(reportId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidSupportReport(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+
+    // /import_batches/{batchId}
+    match /import_batches/{batchId} {
+      allow get: if isAdmin() && isValidId(batchId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(batchId) &&
+                       incoming().adminUid == request.auth.uid &&
+                       incoming().keys().hasAll(['fileName', 'fileType', 'detectedCategory', 'totalRows', 'validRows', 'duplicateRows', 'flaggedRows', 'status', 'adminUid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['fileName', 'fileType', 'detectedCategory', 'totalRows', 'validRows', 'duplicateRows', 'flaggedRows', 'status', 'payloadSummary', 'adminUid', 'createdAt', 'updatedAt']) &&
+                       isValidImportBatch(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(batchId) &&
+                       incoming().adminUid == existing().adminUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidImportBatch(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // /audit_logs/{logId}
+    match /audit_logs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(logId) &&
+                       incoming().actorUid == request.auth.uid &&
+                       incoming().keys().hasAll(['actorUid', 'action', 'targetCollection', 'targetId', 'details', 'createdAt']) &&
+                       incoming().keys().hasOnly(['actorUid', 'actorEmail', 'action', 'targetCollection', 'targetId', 'details', 'createdAt']) &&
+                       isValidAuditLog(incoming());
+      allow update, delete: if false;
+    }
+  }
+}
