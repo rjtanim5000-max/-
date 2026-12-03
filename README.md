@@ -35,16 +35,18 @@
 
 ---
 
-## ৪. Android APK বিল্ড নির্দেশনা
-১. টার্মিনালে প্রজেক্ট রুট থেকে ডিবাগ APK তৈরি করতে চালান:
+## ৪. Android APK বিল্ড ও GitHub Actions নির্দেশনা
+১. এই প্রজেক্টে `.github/workflows/build-apk.yml` যুক্ত করা হয়েছে। কোড GitHub-এ push করার সাথে সাথেই GitHub Actions স্বয়ংক্রিয়ভাবে Android APK তৈরি করবে।
+২. GitHub-এ আপনার রেপোজিটরির **Actions** ট্যাবে গিয়ে **Build Jonosathi BD Android APK** সিলেক্ট করুন (প্রয়োজনে **Run workflow** চাপুন) এবং রান শেষ হলে নিচের **Artifacts -> jonosathi-bd-debug-apk** থেকে সরাসরি `.apk` ডাউনলোড করুন।
+৩. লোকাল টার্মিনাল থেকে ডিবাগ APK তৈরি করতে:
 ```bash
 gradle :app:assembleDebug
 ```
-২. রিলিজ APK/AAB তৈরি করতে:
+৪. রিলিজ APK/AAB তৈরি করতে:
 ```bash
 gradle :app:assembleRelease
 ```
-(কীস্টোর পাসওয়ার্ড এনভায়রনমেন্ট ভ্যারিয়েবল `KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD` হিসেবে সেট করতে হবে।)
+(রিলিজ কীস্টোর পাসওয়ার্ড এনভায়রনমেন্ট ভ্যারিয়েবল `KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD` হিসেবে সেট করতে হবে।)
 
 ---
 
